@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Product Model Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0d0f14;
+    --surface:  #13161e;
+    --surface2: #1a1e2a;
+    --surface3: #222636;
+    --border:   #2a2f3f;
+    --border2:  #353c52;
+    --accent:   #4f7cff;
+    --accent2:  #7b5ea7;
+    --accent3:  #28c98f;
+    --accent4:  #f4a442;
+    --danger:   #ff4f6b;
+    --text:     #e4e8f5;
+    --text2:    #9aa3bc;
+    --text3:    #5c6480;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column;}
+
+  /* ── HEADER ── */
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:56px;position:sticky;top:0;z-index:100;}
+  .logo{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;}
+  .logo span{color:var(--text3);}
+  .header-stats{display:flex;gap:20px;margin-left:auto;}
+  .hstat{font-family:var(--mono);font-size:11px;color:var(--text3);}
+  .hstat strong{color:var(--text2);}
+  .upload-new-btn{margin-left:8px;background:none;border:1px solid var(--border2);border-radius:5px;padding:5px 12px;color:var(--text2);font-size:11px;font-family:var(--sans);cursor:pointer;transition:all .15s;}
+  .upload-new-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* ── UPLOAD SCREEN ── */
+  #upload-screen{flex:1;display:flex;align-items:center;justify-content:center;padding:40px;}
+  .upload-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:48px;max-width:540px;width:100%;text-align:center;}
+  .upload-icon{width:64px;height:64px;background:rgba(79,124,255,.1);border:1px solid rgba(79,124,255,.2);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;}
+  .upload-title{font-size:22px;font-weight:700;margin-bottom:8px;}
+  .upload-subtitle{color:var(--text3);font-size:13px;margin-bottom:32px;line-height:1.6;}
+  .drop-zone{border:2px dashed var(--border2);border-radius:12px;padding:32px;cursor:pointer;transition:all .2s;margin-bottom:20px;position:relative;}
+  .drop-zone:hover,.drop-zone.drag-over{border-color:var(--accent);background:rgba(79,124,255,.04);}
+  .drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .drop-zone-text{color:var(--text2);font-size:13px;pointer-events:none;}
+  .drop-zone-text strong{color:var(--accent);}
+  .drop-zone-hint{margin-top:6px;font-size:11px;color:var(--text3);font-family:var(--mono);pointer-events:none;}
+  .upload-btn{width:100%;background:var(--accent);border:none;border-radius:8px;padding:12px;color:#fff;font-size:14px;font-weight:600;font-family:var(--sans);cursor:pointer;transition:opacity .15s;}
+  .upload-btn:hover{opacity:.9;}
+  .upload-btn:disabled{opacity:.4;cursor:not-allowed;}
+  .upload-filename{margin-bottom:16px;font-family:var(--mono);font-size:11px;color:var(--accent3);background:rgba(40,201,143,.08);border:1px solid rgba(40,201,143,.15);border-radius:6px;padding:6px 12px;display:none;}
+  .upload-error{margin-top:16px;font-size:12px;color:var(--danger);background:rgba(255,79,107,.08);border:1px solid rgba(255,79,107,.2);border-radius:6px;padding:10px 14px;display:none;text-align:left;}
+  .sheets-info{margin-top:12px;font-size:11px;color:var(--text3);font-family:var(--mono);}
+  .sheets-info span{color:var(--text2);}
+
+  /* PROGRESS */
+  .progress-bar-wrap{margin-top:16px;background:var(--surface2);border-radius:4px;height:4px;overflow:hidden;display:none;}
+  .progress-bar{height:100%;background:var(--accent);border-radius:4px;width:0;transition:width .3s;}
+
+  /* ── APP SCREEN ── */
+  #app-screen{display:none;flex:1;overflow:hidden;height:calc(100vh - 56px);}
+  .app{display:flex;height:100%;}
+
+  /* SIDEBAR */
+  .sidebar{width:320px;min-width:280px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+  .sidebar-top{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:10px;}
+  .search-wrap{position:relative;}
+  .search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none;}
+  #search{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 10px 7px 32px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none;transition:border-color .15s;}
+  #search:focus{border-color:var(--accent);}
+  #search::placeholder{color:var(--text3);}
+  .filter-row{display:flex;gap:6px;}
+  select{flex:1;min-width:0;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 8px;color:var(--text2);font-size:11px;font-family:var(--sans);outline:none;cursor:pointer;}
+  select:focus{border-color:var(--accent);}
+  .result-count{font-family:var(--mono);font-size:10px;color:var(--text3);padding:6px 16px;border-bottom:1px solid var(--border);background:var(--bg);}
+  .result-count em{color:var(--accent);font-style:normal;}
+  .coverage-list{overflow-y:auto;flex:1;}
+  .coverage-list::-webkit-scrollbar{width:4px;}
+  .coverage-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+  .cat-header{padding:8px 16px 6px;font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1;}
+  .cov-item{padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;display:flex;flex-direction:column;gap:3px;}
+  .cov-item:hover{background:var(--surface2);}
+  .cov-item.active{background:rgba(79,124,255,.1);border-left:2px solid var(--accent);padding-left:14px;}
+  .cov-item-name{font-size:12px;font-weight:500;color:var(--text);line-height:1.4;}
+  .cov-item-meta{display:flex;gap:5px;flex-wrap:wrap;}
+  .chip{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:3px;font-weight:500;letter-spacing:.05em;white-space:nowrap;}
+  .chip-cov  {background:rgba(79,124,255,.15);color:var(--accent);}
+  .chip-req  {background:rgba(40,201,143,.15);color:var(--accent3);}
+  .chip-elec {background:rgba(244,164,66,.15);color:var(--accent4);}
+  .chip-excl {background:rgba(255,79,107,.15);color:var(--danger);}
+  .chip-qa   {background:rgba(40,201,143,.12);color:var(--accent3);}
+  .chip-ba   {background:rgba(244,164,66,.12);color:var(--accent4);}
+  .chip-dev  {background:rgba(123,94,167,.15);color:#a67fc7;}
+  .chip-muted{background:var(--surface3);color:var(--text3);}
+
+  /* DETAIL */
+  .detail{flex:1;overflow-y:auto;padding:28px 32px;background:var(--bg);}
+  .detail::-webkit-scrollbar{width:4px;}
+  .detail::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--text3);}
+  .empty-state svg{opacity:.2;}
+  .empty-state p{font-family:var(--mono);font-size:12px;}
+
+  .detail-header{margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border);}
+  .detail-breadcrumb{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:8px;letter-spacing:.08em;text-transform:uppercase;}
+  .detail-title{font-size:20px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:8px;}
+  .detail-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+  .detail-code{font-family:var(--mono);font-size:11px;color:var(--text3);background:var(--surface);border:1px solid var(--border);padding:3px 8px;border-radius:4px;display:inline-block;}
+
+  .detail-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-bottom:28px;}
+  .info-card{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:11px 14px;}
+  .info-card-label{font-family:var(--mono);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:5px;}
+  .info-card-value{font-size:12px;font-weight:500;color:var(--text);word-break:break-word;}
+
+  .section{margin-bottom:28px;}
+  .section-title{font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--text3);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+  .section-count{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1px 7px;font-size:9px;color:var(--text3);}
+
+  /* TERMS TABLE */
+  .terms-table-wrap{border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  .terms-table{width:100%;border-collapse:collapse;}
+  .terms-table thead tr{background:var(--surface2);}
+  .terms-table th{font-family:var(--mono);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);padding:9px 14px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .terms-table td{padding:0;border-bottom:1px solid var(--border);vertical-align:top;}
+  .terms-table tbody tr:last-child>td{border-bottom:none}
+  .term-row-main td{padding:10px 14px;background:var(--surface);}
+  .term-row-main:hover td{background:var(--surface2);}
+  .term-name-cell{font-size:12px;font-weight:500;color:var(--text);}
+  .term-code-sub{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px;}
+  .opts-inline{display:flex;flex-wrap:wrap;gap:5px;padding:2px 0;}
+  .opt-pill{font-size:11px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:3px 10px;color:var(--text2);font-family:var(--mono);}
+
+
+  .no-content{padding:16px;font-family:var(--mono);font-size:11px;color:var(--text3);background:var(--surface);border:1px dashed var(--border);border-radius:6px;text-align:center;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PM<span>/</span>Explorer</div>
+  <div class="header-stats" id="header-stats" style="display:none">
+    <span class="hstat">Coverages <strong id="stat-cov">—</strong></span>
+    <span class="hstat">Terms <strong id="stat-terms">—</strong></span>
+    <span class="hstat">Options <strong id="stat-opts">—</strong></span>
+    <button class="upload-new-btn" id="upload-new-btn">↑ New File</button>
+  </div>
+</header>
+
+<!-- ══════════════════════════════ UPLOAD SCREEN ══════════════════════════════ -->
+<div id="upload-screen">
+  <div class="upload-card">
+    <div class="upload-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4f7cff" stroke-width="1.5">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/>
+        <polyline points="9 15 12 12 15 15"/>
+      </svg>
+    </div>
+    <div class="upload-title">Product Model Explorer</div>
+    <div class="upload-subtitle">Upload your product model Excel file to explore coverages, terms, options and business rules in a unified view.</div>
+
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".xlsx,.xls"/>
+      <div class="drop-zone-text"><strong>Click to browse</strong> or drag & drop your file here</div>
+      <div class="drop-zone-hint">.xlsx or .xls · max 20 MB</div>
+    </div>
+
+    <div class="upload-filename" id="upload-filename"></div>
+    <div class="progress-bar-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+    <div class="upload-error" id="upload-error"></div>
+    <div class="sheets-info" id="sheets-info"></div>
+
+    <button class="upload-btn" id="upload-btn" disabled>Select a file to continue</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ APP SCREEN ══════════════════════════════ -->
+<div id="app-screen">
+  <div class="app">
+    <div class="sidebar">
+      <div class="sidebar-top">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="search" placeholder="Search coverages…" autocomplete="off"/>
+        </div>
+        <div class="filter-row">
+          <select id="cat-filter"><option value="">All Categories</option></select>
+        </div>
+      </div>
+      <div class="result-count" id="result-count"><em>0</em> coverages</div>
+      <div class="coverage-list" id="coverage-list"></div>
+    </div>
+
+    <div class="detail" id="detail">
+      <div class="empty-state">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+        </svg>
+        <p>Select a coverage to view details</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──
+let DATA = [];
+let activeIdx = null;
+
+// ── Upload flow ──
+const fileInput   = document.getElementById('file-input');
+const dropZone    = document.getElementById('drop-zone');
+const uploadBtn   = document.getElementById('upload-btn');
+const filenameEl  = document.getElementById('upload-filename');
+const errorEl     = document.getElementById('upload-error');
+const progressWrap= document.getElementById('progress-wrap');
+const progressBar = document.getElementById('progress-bar');
+const sheetsInfo  = document.getElementById('sheets-info');
+let selectedFile  = null;
+
+function setFile(file) {
+  if (!file) return;
+  selectedFile = file;
+  filenameEl.textContent = '📄 ' + file.name + '  (' + (file.size / 1024).toFixed(0) + ' KB)';
+  filenameEl.style.display = 'block';
+  uploadBtn.disabled = false;
+  uploadBtn.textContent = 'Parse & Explore →';
+  errorEl.style.display = 'none';
+}
+
+fileInput.addEventListener('change', e => setFile(e.target.files[0]));
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  setFile(e.dataTransfer.files[0]);
+});
+
+uploadBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  uploadBtn.disabled = true;
+  uploadBtn.textContent = 'Parsing…';
+  errorEl.style.display = 'none';
+  sheetsInfo.innerHTML = '';
+  progressWrap.style.display = 'block';
+  progressBar.style.width = '20%';
+
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+
+  try {
+    progressBar.style.width = '50%';
+    const res = await fetch('/api/parse', { method: 'POST', body: formData });
+    progressBar.style.width = '90%';
+    const json = await res.json();
+
+    if (!res.ok) {
+      throw new Error(json.error || 'Server error ' + res.status);
+    }
+
+    progressBar.style.width = '100%';
+    setTimeout(() => { progressWrap.style.display = 'none'; }, 400);
+
+    const { coverages, meta } = json;
+    DATA = coverages;
+
+    // Show detected sheets
+    sheetsInfo.innerHTML = `Detected sheets: <span>${meta.sheets.clausesSheet}</span> · <span>${meta.sheets.termsSheet}</span> · <span>${meta.sheets.optionsSheet}</span> · <span>${meta.sheets.rulesSheet}</span>`;
+
+    initApp(meta.counts);
+
+  } catch (err) {
+    progressWrap.style.display = 'none';
+    uploadBtn.disabled = false;
+    uploadBtn.textContent = 'Parse & Explore →';
+    errorEl.textContent = '⚠ ' + err.message;
+    errorEl.style.display = 'block';
+  }
+});
+
+document.getElementById('upload-new-btn').addEventListener('click', () => {
+  // Reset and show upload screen
+  DATA = []; activeIdx = null;
+  selectedFile = null;
+  fileInput.value = '';
+  filenameEl.style.display = 'none';
+  uploadBtn.disabled = true;
+  uploadBtn.textContent = 'Select a file to continue';
+  errorEl.style.display = 'none';
+  sheetsInfo.innerHTML = '';
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('upload-screen').style.display = 'flex';
+  document.getElementById('header-stats').style.display = 'none';
+  // Reset filters
+  document.getElementById('cat-filter').innerHTML = '<option value="">All Categories</option>';
+  document.getElementById('search').value = '';
+});
+
+// ── App init ──
+function initApp(counts) {
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'flex';
+  document.getElementById('header-stats').style.display = 'flex';
+
+  document.getElementById('stat-cov').textContent   = counts.coverages;
+  document.getElementById('stat-terms').textContent  = counts.terms;
+  document.getElementById('stat-opts').textContent   = counts.options;
+
+  const catSel    = document.getElementById('cat-filter');
+
+  const cats     = [...new Set(DATA.map(c => c.category).filter(Boolean))].sort();
+
+  activeIdx = null;
+  document.getElementById('detail').innerHTML = `
+    <div class="empty-state">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+      </svg>
+      <p>Select a coverage to view details</p>
+    </div>`;
+
+  document.getElementById('search').addEventListener('input', applyFilters);
+  catSel.addEventListener('change', applyFilters);
+
+  applyFilters();
+}
+
+// ── Filters & List ──
+function existCls(e) {
+  return e === 'Required' ? 'chip-req' : e === 'Electable' ? 'chip-elec' : 'chip-muted';
+}
+function typeCls(t) {
+  return t === 'Exclusion' ? 'chip-excl' : t === 'Coverage' ? 'chip-cov' : 'chip-muted';
+}
+
+function applyFilters() {
+  const q      = document.getElementById('search').value.toLowerCase();
+  const cat    = document.getElementById('cat-filter').value;
+  const filtered = DATA.filter(c => {
+    if (cat    && c.category !== cat)    return false;
+    if (q) {
+      const hay = [c.name, c.code, c.description, c.category].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  renderList(filtered);
+}
+
+function renderList(filtered) {
+  const list = document.getElementById('coverage-list');
+  list.innerHTML = '';
+  document.getElementById('result-count').innerHTML = `<em>${filtered.length}</em> coverage${filtered.length !== 1 ? 's' : ''}`;
+
+  const grouped = {};
+  filtered.forEach(c => {
+    const cat = c.category || 'Other';
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(c);
+  });
+
+  Object.keys(grouped).sort().forEach(cat => {
+    const grp = document.createElement('div');
+    const hdr = document.createElement('div');
+    hdr.className = 'cat-header';
+    hdr.textContent = `${cat} (${grouped[cat].length})`;
+    grp.appendChild(hdr);
+    grouped[cat].forEach(cov => {
+      const origIdx = DATA.indexOf(cov);
+      const item = document.createElement('div');
+      item.className = 'cov-item' + (origIdx === activeIdx ? ' active' : '');
+      item.innerHTML = `
+        <div class="cov-item-name">${cov.name || cov.code}</div>
+        <div class="cov-item-meta">
+          ${cov.type      ? `<span class="chip ${typeCls(cov.type)}">${cov.type}</span>` : ''}
+          ${cov.existence ? `<span class="chip ${existCls(cov.existence)}">${cov.existence}</span>` : ''}
+        </div>`;
+      item.addEventListener('click', () => selectCoverage(origIdx));
+      grp.appendChild(item);
+    });
+    list.appendChild(grp);
+  });
+}
+
+function selectCoverage(idx) {
+  activeIdx = idx;
+  applyFilters();
+  renderDetail(DATA[idx]);
+  setTimeout(() => {
+    const el = document.querySelector('.cov-item.active');
+    if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, 50);
+}
+
+// ── Helpers ──
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ── Detail ──
+function renderDetail(cov) {
+  const det = document.getElementById('detail');
+
+  const infoCards = [
+    { label: 'Clause Type',        value: cov.type },
+    { label: 'Existence',          value: cov.existence },
+    { label: 'Covered Party',      value: cov.covered_party },
+    { label: 'Premium Bearing',    value: cov.premium_bearing },
+    { label: 'State Availability', value: cov.state_availability },
+    { label: 'Offering',           value: cov.offering },
+    { label: 'Form Number',        value: cov.form_number },
+  ].filter(c => c.value).map(c => `
+    <div class="info-card">
+      <div class="info-card-label">${esc(c.label)}</div>
+      <div class="info-card-value">${esc(c.value)}</div>
+    </div>`).join('');
+
+  // Terms — options always visible inline
+  let termRows = '';
+  cov.terms.forEach((t) => {
+    const scheduleChip = t.schedule
+      ? `<span class="chip ${t.schedule === 'Yes' ? 'chip-req' : 'chip-muted'}">${t.schedule === 'Yes' ? 'Scheduled' : 'Not Scheduled'}</span>`
+      : '<span style="color:var(--text3);font-family:var(--mono);font-size:10px">—</span>';
+    const termTypeChip  = t.term_type  ? `<span class="chip chip-cov">${esc(t.term_type)}</span>`  : '<span style="color:var(--text3)">—</span>';
+    const valueTypeChip = t.value_type ? `<span class="chip chip-ba">${esc(t.value_type)}</span>`  : '<span style="color:var(--text3)">—</span>';
+    const optsHtml = t.options.length > 0
+      ? t.options.map(o => `<span class="opt-pill">${esc(o)}</span>`).join('')
+      : '<span style="color:var(--text3);font-family:var(--mono);font-size:10px">—</span>';
+
+    termRows += `
+      <tr class="term-row-main">
+        <td>
+          <div class="term-name-cell">${esc(t.name) || '(unnamed)'}</div>
+          <div class="term-code-sub">${esc(t.code)}</div>
+        </td>
+        <td>${scheduleChip}</td>
+        <td>${termTypeChip}</td>
+        <td>${valueTypeChip}</td>
+        <td><div class="opts-inline">${optsHtml}</div></td>
+      </tr>`;
+  });
+
+  const termsSection = cov.terms.length === 0
+    ? '<div class="no-content">No terms defined for this coverage</div>'
+    : `<div class="terms-table-wrap">
+        <table class="terms-table">
+          <thead><tr>
+            <th>Term Name</th><th>Schedule</th><th>Term Type</th><th>Value Type</th><th>Option Descriptions</th>
+          </tr></thead>
+          <tbody>${termRows}</tbody>
+        </table>
+      </div>`;
+
+  det.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-breadcrumb">${esc(cov.category) || 'Uncategorized'}</div>
+      <div class="detail-title">${esc(cov.name) || esc(cov.code)}</div>
+      <div class="detail-chips">
+        ${cov.type      ? `<span class="chip ${typeCls(cov.type)}">${esc(cov.type)}</span>` : ''}
+        ${cov.existence ? `<span class="chip ${existCls(cov.existence)}">${esc(cov.existence)}</span>` : ''}
+        ${cov.premium_bearing === 'Yes' ? '<span class="chip chip-req">Premium Bearing</span>' : ''}
+      </div>
+      ${cov.code ? `<div class="detail-code">${esc(cov.code)}</div>` : ''}
+      ${cov.description && cov.description !== cov.name
+        ? `<div style="margin-top:10px;font-size:13px;color:var(--text2);line-height:1.6">${esc(cov.description)}</div>` : ''}
+      ${cov.conditional_existence
+        ? `<div style="margin-top:8px;font-size:12px;color:var(--accent4);font-family:var(--mono)">Conditional: ${esc(cov.conditional_existence)}</div>` : ''}
+    </div>
+    <div class="detail-grid">${infoCards}</div>
+    <div class="section">
+      <div class="section-title">Coverage Terms <span class="section-count">${cov.terms.length}</span></div>
+      ${termsSection}
+    </div>`;
+}
+</script>
+</body>
+</html>
