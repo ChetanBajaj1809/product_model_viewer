@@ -90,9 +90,17 @@ export default async function handler(req, res) {
       const wb = XLSX.read(buffer, { type: "buffer" });
       const sheetNames = wb.SheetNames;
 
-      const clausesSheet = findSheet(sheetNames, "Clause") || findSheet(sheetNames, "Coverage");
-      const termsSheet   = findSheet(sheetNames, "Term");
-      const optionsSheet = findSheet(sheetNames, "Option");
+      // Prefer exact "Small Business" tabs; fall back to any tab containing the keyword
+      const clausesSheet = findSheet(sheetNames, "Clauses", "Small Business")
+                        || findSheet(sheetNames, "Clause", "Small")
+                        || findSheet(sheetNames, "Clause")
+                        || findSheet(sheetNames, "Coverage");
+      const termsSheet   = findSheet(sheetNames, "Terms", "Small Business")
+                        || findSheet(sheetNames, "Term", "Small")
+                        || findSheet(sheetNames, "Term");
+      const optionsSheet = findSheet(sheetNames, "Options", "Small Business")
+                        || findSheet(sheetNames, "Option", "Small")
+                        || findSheet(sheetNames, "Option");
 
       const missing = [];
       if (!clausesSheet) missing.push("Clauses");
@@ -133,7 +141,7 @@ export default async function handler(req, res) {
 
       // Options — JOIN KEY: Options.Related Clause Term Code = Terms.Term Code
       const O_REL_TERM_CODE = findKey(optionHeaders, "Related Clause Term Code");
-      const O_DESC          = findKey(optionHeaders, "Option Description");
+      const O_DESC = findKey(optionHeaders, "Option Description") || findKey(optionHeaders, "Term Description");
 
       if (!CL_CODE) return res.status(422).json({ error: `Cannot find 'Clause code' column in ${clausesSheet}. Found: ${clauseHeaders.join(", ")}` });
       if (!T_REL_CLAUSE_CODE) return res.status(422).json({ error: `Cannot find 'Related Clause Code' column in ${termsSheet}` });
