@@ -102,10 +102,14 @@ export default async function handler(req, res) {
                         || findSheet(sheetNames, "Option", "Small")
                         || findSheet(sheetNames, "Option");
 
+      const rulesSheet   = findSheet(sheetNames, "PM Business Rules")
+                        || findSheet(sheetNames, "Business Rule");
+
       const missing = [];
       if (!clausesSheet) missing.push("Clauses");
       if (!termsSheet)   missing.push("Terms");
       if (!optionsSheet) missing.push("Options");
+      if (!rulesSheet)   missing.push("PM Business Rules");
       if (missing.length) {
         return res.status(422).json({
           error: `Could not find sheets: ${missing.join(", ")}. Available: ${sheetNames.join(", ")}`,
@@ -115,6 +119,7 @@ export default async function handler(req, res) {
       const { rows: clauses, headers: clauseHeaders }   = parseSheet(wb, clausesSheet);
       const { rows: terms,   headers: termHeaders }     = parseSheet(wb, termsSheet);
       const { rows: options, headers: optionHeaders }   = parseSheet(wb, optionsSheet);
+      const { rows: rules,   headers: ruleHeaders }     = parseSheet(wb, rulesSheet);
 
       // ── Resolve exact column keys ──────────────────────────────────────────
       // Clauses
@@ -130,6 +135,13 @@ export default async function handler(req, res) {
       const CL_STATE= findKey(clauseHeaders, "State Availbility as per SBT") || findKey(clauseHeaders, "State Availability as per SBT");
       const CL_FORM = findKey(clauseHeaders, "Form Number");
       const CL_COND = findKey(clauseHeaders, "Conditional Existence");
+      const CL_BR   = findKey(clauseHeaders, "Business Rules (If Applicable)") || findKey(clauseHeaders, "Business Rules");
+
+      // PM Business Rules
+      const R_NUM   = findKey(ruleHeaders, "Business Rule Number");
+      const R_NAME  = findKey(ruleHeaders, "Business Rule Name");
+      const R_DESC  = findKey(ruleHeaders, "Rule Description");
+      const R_CAT   = findKey(ruleHeaders, "Business Rule Category");
 
       // Terms — JOIN KEY: Terms.Related Clause Code = Clauses.Clause code
       const T_REL_CLAUSE_CODE = findKey(termHeaders, "Related Clause Code");
@@ -170,6 +182,16 @@ export default async function handler(req, res) {
         optionsByTermCode[tcode].push(desc);
       }
 
+      // Business Rule Number -> rule object
+      // JOIN KEY: extract number after # and match regardless of prefix (CA_PM_BR#16 = Test_PM_BR#16)
+      const rulesByNumber = {};
+      for (const rrow of rules) {
+        const rnum = R_NUM ? rrow[R_NUM] : "";
+        if (!rnum) continue;
+        const match = rnum.match(/#(\d+)/);
+        if (match) rulesByNumber[match[1]] = rrow;
+      }
+
       // ── Build coverages ────────────────────────────────────────────────────
       const coverages = [];
 
@@ -192,7 +214,26 @@ export default async function handler(req, res) {
           form_number:           CL_FORM  ? row[CL_FORM]  : "",
           conditional_existence: CL_COND  ? row[CL_COND]  : "",
           terms: [],
+          rules: [],
         };
+
+        // JOIN: Clauses."Business Rules (If Applicable)" -> PM Business Rules."Business Rule Number"
+        // A clause can reference multiple rules e.g. "CA_PM_BR#16\nCA_PM_BR#17"
+        const brRef = CL_BR ? row[CL_BR] : "";
+        if (brRef) {
+          const nums = [...brRef.matchAll(/#(\d+)/g)].map(m => m[1]);
+          for (const num of nums) {
+            const rrow = rulesByNumber[num];
+            if (rrow) {
+              cov.rules.push({
+                number:      R_NUM  ? rrow[R_NUM]  : "",
+                name:        R_NAME ? rrow[R_NAME] : "",
+                description: R_DESC ? rrow[R_DESC] : "",
+                category:    R_CAT  ? rrow[R_CAT]  : "",
+              });
+            }
+          }
+        }
 
         // JOIN: Clauses.Clause code -> Terms.Related Clause Code
         const covTermRows = termsByClauseCode[ccode] || [];
@@ -221,6 +262,7 @@ export default async function handler(req, res) {
             coverages: coverages.length,
             terms:   coverages.reduce((a, c) => a + c.terms.length, 0),
             options: coverages.reduce((a, c) => c.terms.reduce((b, t) => b + t.options.length, a), 0),
+            rules:   coverages.reduce((a, c) => a + c.rules.length, 0),
           },
         },
       });

@@ -138,6 +138,12 @@
 
 
   .no-content{padding:16px;font-family:var(--mono);font-size:11px;color:var(--text3);background:var(--surface);border:1px dashed var(--border);border-radius:6px;text-align:center;}
+  .rule-card{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent2);border-radius:8px;padding:14px 16px;margin-bottom:10px;}
+  .rule-top{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+  .rule-num{font-family:var(--mono);font-size:10px;color:var(--accent2);background:rgba(123,94,167,.12);padding:2px 7px;border-radius:3px;white-space:nowrap;}
+  .rule-name{font-size:12px;font-weight:600;color:var(--text);flex:1;}
+  .rule-cat{font-size:9px;}
+  .rule-desc{font-size:12px;color:var(--text2);line-height:1.6;white-space:pre-wrap;}
 </style>
 </head>
 <body>
@@ -148,6 +154,7 @@
     <span class="hstat">Coverages <strong id="stat-cov">—</strong></span>
     <span class="hstat">Terms <strong id="stat-terms">—</strong></span>
     <span class="hstat">Options <strong id="stat-opts">—</strong></span>
+    <span class="hstat">Rules <strong id="stat-rules">—</strong></span>
     <button class="upload-new-btn" id="upload-new-btn">↑ New File</button>
   </div>
 </header>
@@ -314,6 +321,7 @@ function initApp(counts) {
   document.getElementById('stat-cov').textContent   = counts.coverages;
   document.getElementById('stat-terms').textContent  = counts.terms;
   document.getElementById('stat-opts').textContent   = counts.options;
+  document.getElementById('stat-rules').textContent  = counts.rules || 0;
 
   const catSel    = document.getElementById('cat-filter');
 
@@ -481,7 +489,21 @@ function renderDetail(cov) {
     <div class="section">
       <div class="section-title">Coverage Terms <span class="section-count">${cov.terms.length}</span></div>
       ${termsSection}
-    </div>`;
+    </div>
+    ${cov.rules && cov.rules.length > 0 ? `
+    <div class="section">
+      <div class="section-title">Business Rules <span class="section-count">${cov.rules.length}</span></div>
+      ${cov.rules.map(r => `
+        <div class="rule-card">
+          <div class="rule-top">
+            <span class="rule-num">${esc(r.number)}</span>
+            <div class="rule-name">${esc(r.name)}</div>
+            ${r.category ? `<span class="chip chip-ba rule-cat">${esc(r.category)}</span>` : ''}
+          </div>
+          ${r.description ? `<div class="rule-desc">${esc(r.description)}</div>` : ''}
+        </div>`).join('')}
+    </div>` : ''}
+  `;
 }
 </script>
 </body>
